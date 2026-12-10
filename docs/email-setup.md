@@ -1,5 +1,8 @@
 # Email 行銷群發設定教學（Resend）
 
+> **狀態（2026-12）：網站介面已移除，本文件僅供第二階段清理參考。**
+> 後台「會員管理 → 發送 Email 行銷信」已從網站拿掉。`email-send` Edge Function 仍留在 repo 與（若已部署）Supabase，尚未下線。請勿再依下列步驟操作已不存在的畫面。
+
 > 會員系統：從後台對「有 Email 且同意行銷」的會員群發行銷信。
 > 寄信服務用 **Resend**，寄件網域 `foodpowerclub.com`。
 
@@ -68,4 +71,4 @@
 
 ## 相關檔案
 - `supabase/functions/email-send/index.ts`
-- `src/App.tsx`：會員管理「發送 Email 行銷信」面板、`handleSendEmail`
+- 前台呼叫點（`handleSendEmail`）已於 2026-12 移除

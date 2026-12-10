@@ -1,73 +1,6 @@
 // 活動分類（未來可能新增，DB 為 TEXT 欄位）
 export type EventCategory = 'festival' | 'dining';
 
-// ── 會員系統 ─────────────────────────────────────────────
-export type MemberType = 'general' | 'creator' | 'business';
-
-export interface Member {
-  id: string;
-  email: string | null;
-  display_name: string | null;
-  phone: string | null;
-  member_type: MemberType;
-  avatar_url: string | null;
-  marketing_consent: boolean;
-  line_user_id: string | null; // 預留第二期綁定官方 LINE
-  created_at: string;
-  updated_at: string;
-}
-
-// mobile.cards 點數 / 票券 摘要（由 mobilecards Edge Function 即時查詢回傳）
-export interface MobileCardsGift {
-  giftid: string;
-  name: string;
-  pts: number;
-  // giftcode（可核銷券碼）刻意不從後端回傳，待手機簡訊 OTP 驗證上線後再開放取碼/核銷
-}
-
-export interface MobileCardsSummary {
-  linked: boolean;
-  reason?: 'no_phone' | 'not_found';
-  code?: number | null;
-  message?: string | null;
-  memberid?: string | null;
-  name?: string | null;
-  points?: number;
-  membergrade?: string | null;
-  memberdiscountcode?: string | null;
-  isExternalMemberId?: boolean;
-  gifts?: MobileCardsGift[];
-  expirydate?: string | null;
-  totalpts?: number | null;
-  prepaidname?: string | null;
-  prepaidpts?: number | null;
-}
-
-export type ApplicationStatus = 'pending' | 'approved' | 'rejected';
-
-export interface MemberRoleApplication {
-  id: string;
-  user_id: string;
-  requested_type: Exclude<MemberType, 'general'>; // creator | business
-  status: ApplicationStatus;
-  real_name: string | null;
-  contact_phone: string | null;
-  platform_links: string | null; // 創作者（舊版自由文字，保留相容）
-  follower_count: string | null; // 創作者（舊版自由文字，保留相容）
-  social_accounts: Record<string, { account?: string; followers?: string }> | null; // 創作者：各平台帳號+粉絲數
-  company_name: string | null;   // 企業
-  tax_id: string | null;         // 企業
-  employee_count: string | null; // 企業：員工數
-  company_address: string | null;// 企業：公司地址
-  note: string | null;
-  reviewed_by: string | null;
-  reviewed_at: string | null;
-  review_note: string | null;
-  created_at: string;
-  // join 用
-  member?: Member;
-}
-
 export interface Event {
   id: string;
   title: string;
@@ -123,50 +56,6 @@ export interface BrandEvent {
   id: string;
   brand_id: string;
   event_id: string;
-  created_at: string;
-}
-
-// ── 抽獎 ─────────────────────────────────────────────────
-export type DrawPool = 'all_members' | 'line_bound' | 'event_signup';
-
-export interface Draw {
-  id: string;
-  title: string;
-  prize: string | null;
-  pool: DrawPool;
-  event_id: string | null;
-  winner_count: number;
-  status: 'open' | 'drawn';
-  created_at: string;
-  drawn_at: string | null;
-}
-
-export interface DrawWinner {
-  id: string;
-  draw_id: string;
-  user_id: string | null;
-  entry_id: string | null;
-  name: string | null;
-  contact: string | null;
-  line_user_id: string | null;
-  notified: boolean;
-  created_at: string;
-}
-
-// ── 發送紀錄（LINE / Email） ──────────────────────────────
-export interface MessageCampaign {
-  id: string;
-  channel: 'line' | 'email';
-  status: 'scheduled' | 'sending' | 'sent' | 'failed' | 'canceled';
-  member_type: string;
-  title: string | null;
-  payload: any;
-  recipient_count: number;
-  sent_count: number;
-  failed_count: number;
-  scheduled_at: string | null;
-  sent_at: string | null;
-  created_by: string | null;
   created_at: string;
 }
 

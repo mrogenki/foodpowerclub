@@ -1,5 +1,8 @@
 # Google OAuth 登入設定教學（會員系統）
 
+> **狀態（2026-12）：網站介面已移除，本文件僅供第二階段清理參考。**
+> `/member/login` 與會員中心已從網站拿掉，舊網址會導向首頁。Google 登入只服務過會員系統；管理員登入仍是 `/login` 的 Email／密碼，不走這份 OAuth。請勿再依下列步驟開放會員 Google 登入。
+
 > 目的：讓 `/member/login` 的「使用 Google 登入」可以運作。
 > 做法：在 Google Cloud 申請 OAuth 憑證 → 填進 Supabase → 設定網址白名單。
 

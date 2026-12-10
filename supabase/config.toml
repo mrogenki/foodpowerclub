@@ -8,5 +8,3 @@ verify_jwt = false
 verify_jwt = false
 [functions.admin-accounts]
 verify_jwt = true
-[functions.mobilecards]
-verify_jwt = true
