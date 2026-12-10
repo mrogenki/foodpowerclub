@@ -1,6 +1,6 @@
 /// <reference types="@types/google.maps" />
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { BrowserRouter as Router, Routes, Route, Link, useNavigate, useParams } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { 
   Utensils, 
   Calendar, 
@@ -16,7 +16,6 @@ import {
   Trash2,
   Edit,
   LogOut,
-  LogIn,
   Play,
   Image as ImageIcon,
   Box,
@@ -33,19 +32,7 @@ import {
   ShoppingBag,
   ClipboardList,
   Copy,
-  Download,
-  User,
-  Sparkles,
-  Building2,
-  Mail,
-  CheckCircle2,
-  ShieldCheck,
-  MessageCircle,
-  Unlink,
-  Gift,
-  Flame,
-  Coins,
-  Loader2
+  Download
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import ReactMarkdown from 'react-markdown';
@@ -70,7 +57,7 @@ const queryClient = new QueryClient({
   },
 });
 import { cn } from './lib/utils';
-import type { Event, EventCategory, Brand, Partner, Location, Review, KOLReview, Promotion, SignupSettings, SignupEntry, AdminUser, Member, MemberType, MemberRoleApplication, Draw, DrawWinner, DrawPool, MessageCampaign, MobileCardsSummary } from './types';
+import type { Event, EventCategory, Brand, Partner, Location, Review, KOLReview, Promotion, SignupSettings, SignupEntry, AdminUser } from './types';
 
 import { APIProvider, Map, AdvancedMarker, Pin, InfoWindow, useMapsLibrary, useMap } from '@vis.gl/react-google-maps';
 
@@ -98,28 +85,6 @@ const EVENT_CATEGORIES: { value: EventCategory; label: string; emoji: string; de
 ];
 const eventCategoryLabel = (category: string) =>
   EVENT_CATEGORIES.find((c) => c.value === category)?.label || category;
-
-// 會員身分別
-const MEMBER_TYPES: { value: MemberType; label: string; emoji: string; badge: string }[] = [
-  { value: 'general', label: '一般會員', emoji: '👤', badge: 'bg-stone-100 text-stone-600' },
-  { value: 'creator', label: '創作者 KOC/KOL', emoji: '✨', badge: 'bg-purple-100 text-purple-700' },
-  { value: 'business', label: '企業團體', emoji: '🏢', badge: 'bg-blue-100 text-blue-700' },
-];
-const memberTypeLabel = (t: string) => MEMBER_TYPES.find((m) => m.value === t)?.label || t;
-const memberTypeBadge = (t: string) => MEMBER_TYPES.find((m) => m.value === t)?.badge || 'bg-stone-100 text-stone-600';
-
-// 創作者社群平台
-const SOCIAL_PLATFORMS: { key: string; label: string }[] = [
-  { key: 'instagram', label: 'Instagram' },
-  { key: 'facebook', label: 'Facebook' },
-  { key: 'tiktok', label: 'TikTok' },
-  { key: 'youtube', label: 'YouTube' },
-  { key: 'threads', label: 'Threads' },
-];
-const emptySocial = () => Object.fromEntries(SOCIAL_PLATFORMS.map((p) => [p.key, { account: '', followers: '' }]));
-
-// LINE Login channel ID（非機密，可放前端；可用環境變數覆寫）
-const LINE_LOGIN_CHANNEL_ID = import.meta.env.VITE_LINE_LOGIN_CHANNEL_ID || '2010936799';
 
 // 活動期間顯示：時間為選填（TIME 欄位存 HH:MM:SS，取 HH:MM）
 // 同一天：2026-07-10 18:30 ~ 21:00；跨日：2026-07-01 ~ 2026-07-31
@@ -392,7 +357,6 @@ const ImageUpload = ({ value, onChange, label, folder = 'uploads' }: { value?: s
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [session, setSession] = useState<any>(null);
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
@@ -402,21 +366,13 @@ const Navbar = () => {
       setIsAdmin(!!data);
     };
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
       checkAdmin(session);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
       checkAdmin(session);
     });
     return () => subscription.unsubscribe();
   }, []);
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    setSession(null);
-    window.location.href = '/';
-  };
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b border-stone-200">
@@ -433,22 +389,10 @@ const Navbar = () => {
             <Link to="/reviews" className="text-stone-600 hover:text-orange-600 transition-colors font-medium">開箱分享</Link>
             <Link to="/map" className="text-stone-600 hover:text-orange-600 transition-colors font-medium">美食地圖</Link>
             <Link to="/partners" className="text-stone-600 hover:text-orange-600 transition-colors font-medium">贊助夥伴</Link>
-            <Link to="/join" className="text-orange-600 hover:text-orange-700 transition-colors font-bold flex items-center gap-1">🎁 週週抽好禮</Link>
             {isAdmin && (
               <Link to="/admin" className="flex items-center gap-2 bg-stone-900 text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-stone-800 transition-colors">
                 <LayoutDashboard className="w-4 h-4" />
                 管理中心
-              </Link>
-            )}
-            {session ? (
-              <Link to="/member" className="flex items-center gap-2 bg-orange-600 text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-orange-500 transition-colors">
-                <User className="w-4 h-4" />
-                會員中心
-              </Link>
-            ) : (
-              <Link to="/member/login" className="flex items-center gap-2 border border-stone-300 text-stone-700 px-4 py-2 rounded-full text-sm font-medium hover:border-orange-500 hover:text-orange-600 transition-colors">
-                <LogIn className="w-4 h-4" />
-                登入 / 註冊
               </Link>
             )}
           </div>
@@ -475,14 +419,8 @@ const Navbar = () => {
               <Link to="/reviews" onClick={() => setIsOpen(false)} className="block px-3 py-4 text-base font-medium text-stone-600 border-b border-stone-100">開箱分享</Link>
               <Link to="/map" onClick={() => setIsOpen(false)} className="block px-3 py-4 text-base font-medium text-stone-600 border-b border-stone-100">美食地圖</Link>
               <Link to="/partners" onClick={() => setIsOpen(false)} className="block px-3 py-4 text-base font-medium text-stone-600 border-b border-stone-100">贊助夥伴</Link>
-              <Link to="/join" onClick={() => setIsOpen(false)} className="block px-3 py-4 text-base font-bold text-orange-600 border-b border-stone-100">🎁 週週抽好禮</Link>
               {isAdmin && (
                 <Link to="/admin" onClick={() => setIsOpen(false)} className="block px-3 py-4 text-base font-medium text-stone-800 border-b border-stone-100">管理中心</Link>
-              )}
-              {session ? (
-                <Link to="/member" onClick={() => setIsOpen(false)} className="block px-3 py-4 text-base font-medium text-orange-600">會員中心</Link>
-              ) : (
-                <Link to="/member/login" onClick={() => setIsOpen(false)} className="block px-3 py-4 text-base font-medium text-orange-600">登入 / 註冊</Link>
               )}
             </div>
           </motion.div>
@@ -603,25 +541,6 @@ const Home = () => {
             ))}
           </div>
         )}
-      </section>
-
-      {/* 週週抽好禮 導流橫幅 */}
-      <section className="bg-gradient-to-r from-red-950 via-stone-900 to-orange-950 py-10 px-4">
-        <Link to="/join" className="group max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-white">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shrink-0 shadow-lg">
-              <Gift className="w-7 h-7 text-stone-900" />
-            </div>
-            <div>
-              <p className="text-amber-300 text-xs font-bold tracking-widest mb-1">2026 燒肉祭 × 火鍋祭</p>
-              <h3 className="text-2xl font-black">加入會員・<span className="text-amber-400">週週抽好禮</span> 🎁</h3>
-              <p className="text-stone-300 text-sm">綁定官方 LINE，每週抽出 7 大品牌幸運得主</p>
-            </div>
-          </div>
-          <span className="shrink-0 inline-flex items-center gap-2 bg-orange-600 group-hover:bg-orange-500 text-white font-bold px-6 py-3 rounded-full transition-all group-hover:scale-105">
-            立即參加 <ChevronRight className="w-4 h-4" />
-          </span>
-        </Link>
       </section>
 
       {/* 1. 近期活動 (Recent Events) */}
@@ -1747,724 +1666,6 @@ const Login = () => {
   );
 };
 
-// ── 會員登入 ─────────────────────────────────────────────
-const MemberLogin = () => {
-  const [email, setEmail] = useState('');
-  const [sent, setSent] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) navigate('/member');
-    });
-  }, []);
-
-  const loginGoogle = async () => {
-    setError('');
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}/member` },
-    });
-    if (error) setError(error.message);
-  };
-
-  const loginEmail = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError('');
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: `${window.location.origin}/member` },
-    });
-    setLoading(false);
-    if (error) setError(error.message);
-    else setSent(true);
-  };
-
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-stone-50 px-4 pt-16">
-      <div className="max-w-md w-full bg-white rounded-3xl shadow-xl p-8 border border-stone-100">
-        <div className="text-center mb-8">
-          <img src="/logo-mark.png" alt="食在俱樂部" className="h-10 w-auto mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-stone-900">會員登入 / 註冊</h2>
-          <p className="text-stone-500 text-sm mt-1">加入食在俱樂部，搶先收到優惠與抽獎資訊</p>
-        </div>
-
-        {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-xl text-red-600 text-sm">{error}</div>
-        )}
-
-        {sent ? (
-          <div className="p-6 bg-emerald-50 border border-emerald-100 rounded-xl text-center">
-            <Mail className="w-10 h-10 text-emerald-600 mx-auto mb-3" />
-            <p className="font-bold text-stone-800 mb-1">登入連結已寄出</p>
-            <p className="text-sm text-stone-500">請到 <span className="font-medium">{email}</span> 收信，點擊信中連結即可登入。</p>
-          </div>
-        ) : (
-          <>
-            <button
-              onClick={loginGoogle}
-              className="w-full flex items-center justify-center gap-3 border border-stone-200 rounded-xl py-3 font-medium text-stone-700 hover:bg-stone-50 transition-colors mb-4"
-            >
-              <svg className="w-5 h-5" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16 19 13 24 13c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.6 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C41.4 34.9 44 30 44 24c0-1.3-.1-2.3-.4-3.5z"/></svg>
-              使用 Google 登入
-            </button>
-
-            <div className="flex items-center gap-3 my-5">
-              <div className="flex-1 h-px bg-stone-100" />
-              <span className="text-xs text-stone-400">或用 Email</span>
-              <div className="flex-1 h-px bg-stone-100" />
-            </div>
-
-            <form onSubmit={loginEmail} className="space-y-4">
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-stone-200 focus:ring-2 focus:ring-orange-600 outline-none"
-                placeholder="you@example.com"
-                required
-              />
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full bg-orange-600 text-white py-3 rounded-xl font-bold hover:bg-orange-500 transition-all disabled:opacity-50"
-              >
-                {loading ? '寄送中...' : '寄送登入連結'}
-              </button>
-            </form>
-            <p className="text-xs text-stone-400 mt-4 text-center">首次登入會自動建立會員帳號<br />註冊即表示您同意 <Link to="/privacy" className="text-orange-600 hover:underline">隱私權政策</Link></p>
-          </>
-        )}
-      </div>
-    </div>
-  );
-};
-
-// ── mobile.cards 點數 / 好禮卡（即時查詢） ────────────────
-const MobileCardsCard = ({ member }: { member: Member }) => {
-  const { data, isLoading, isError, refetch, isFetching } = useQuery<MobileCardsSummary>({
-    queryKey: ['mobilecards', member.id, member.phone],
-    queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke('mobilecards', { body: {} });
-      if (error) throw error;
-      return data as MobileCardsSummary;
-    },
-    staleTime: 3 * 60 * 1000,
-  });
-
-  return (
-    <div className="bg-white rounded-3xl shadow-sm border border-stone-100 p-6 mb-6">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="font-bold text-stone-800 flex items-center gap-2">
-          <Coins className="w-5 h-5 text-orange-600" /> 我的點數・好禮
-        </h2>
-        <button
-          onClick={() => refetch()}
-          disabled={isFetching}
-          className="text-stone-400 hover:text-orange-600 transition-colors disabled:opacity-50"
-          title="重新整理"
-        >
-          <RefreshCw className={cn('w-4 h-4', isFetching && 'animate-spin')} />
-        </button>
-      </div>
-
-      {isLoading ? (
-        <div className="py-8 flex items-center justify-center text-stone-400 text-sm">
-          <Loader2 className="w-5 h-5 animate-spin mr-2" /> 查詢中...
-        </div>
-      ) : isError ? (
-        <div className="p-4 rounded-xl bg-red-50 text-red-600 text-sm">查詢失敗，請稍後再試。</div>
-      ) : !data?.linked ? (
-        <div className="p-4 rounded-xl bg-stone-50 text-stone-500 text-sm">
-          {data?.reason === 'no_phone'
-            ? '尚未查到點數。請於下方「個人資料」填寫手機號碼後儲存，即可同步 mobile.cards 會員點數。'
-            : '查無 mobile.cards 會員資料，請確認手機號碼與您在門市註冊的號碼一致。'}
-        </div>
-      ) : (
-        <div className="space-y-5">
-          {/* 點數主區 */}
-          <div className="flex items-end justify-between gap-4 flex-wrap">
-            <div>
-              <p className="text-sm text-stone-400 mb-1">目前點數</p>
-              <p className="text-4xl font-black text-orange-600 leading-none">
-                {(data.points ?? 0).toLocaleString()}
-                <span className="text-base font-bold text-stone-400 ml-1">點</span>
-              </p>
-            </div>
-            <div className="flex flex-col items-end gap-1.5">
-              {data.membergrade && (
-                <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700 flex items-center gap-1">
-                  <Star className="w-3.5 h-3.5" /> {data.membergrade}
-                </span>
-              )}
-              {data.memberdiscountcode && (
-                <span className="text-xs text-stone-400">折扣碼 {data.memberdiscountcode}</span>
-              )}
-            </div>
-          </div>
-
-          {/* 點數效期 / 預付金 */}
-          {(data.expirydate || data.prepaidpts != null) && (
-            <div className="flex flex-wrap gap-2 text-xs">
-              {data.expirydate && (
-                <span className="px-3 py-1.5 rounded-lg bg-stone-50 text-stone-500 flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5" /> 點數效期 {data.expirydate}
-                </span>
-              )}
-              {data.prepaidpts != null && (
-                <span className="px-3 py-1.5 rounded-lg bg-stone-50 text-stone-500">
-                  {data.prepaidname || '預付金'} {data.prepaidpts.toLocaleString()}
-                </span>
-              )}
-            </div>
-          )}
-
-          {/* 可兌換好禮 */}
-          <div>
-            <p className="text-sm font-medium text-stone-600 mb-2 flex items-center gap-1.5">
-              <Gift className="w-4 h-4 text-orange-500" /> 可兌換好禮
-            </p>
-            {data.gifts && data.gifts.length > 0 ? (
-              <ul className="space-y-2">
-                {data.gifts.map((g) => (
-                  <li key={g.giftid} className="flex items-center justify-between gap-3 p-3 rounded-xl border border-stone-100 bg-stone-50">
-                    <div className="min-w-0 flex items-center gap-2">
-                      <Ticket className="w-4 h-4 text-orange-500 shrink-0" />
-                      <span className="text-sm text-stone-700 truncate">{g.name}</span>
-                    </div>
-                    <span className="text-sm font-bold text-orange-600 shrink-0">{g.pts.toLocaleString()} 點</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-stone-400">目前沒有可兌換的好禮。</p>
-            )}
-          </div>
-
-          {/* 未驗證手機的提醒：核銷/取碼需待簡訊驗證上線 */}
-          <p className="text-xs text-stone-400 flex items-start gap-1.5 pt-1">
-            <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-            點數／好禮依您填寫的手機號碼查詢，僅供參考。完成手機簡訊驗證後才可線上取得券碼與兌換。
-          </p>
-        </div>
-      )}
-    </div>
-  );
-};
-
-// ── 會員中心 ─────────────────────────────────────────────
-const MemberCenter = () => {
-  const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [member, setMember] = useState<Member | null>(null);
-  const [application, setApplication] = useState<MemberRoleApplication | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [savedMsg, setSavedMsg] = useState('');
-
-  // 個人資料表單
-  const [displayName, setDisplayName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [consent, setConsent] = useState(false);
-
-  // 升級申請表單
-  const [showApplyForm, setShowApplyForm] = useState(false);
-  const [applyType, setApplyType] = useState<'creator' | 'business'>('creator');
-  const [applyForm, setApplyForm] = useState({ real_name: '', contact_phone: '', company_name: '', tax_id: '', employee_count: '', company_address: '', note: '' });
-  const [socialForm, setSocialForm] = useState<Record<string, { account: string; followers: string }>>(emptySocial() as any);
-  const [applying, setApplying] = useState(false);
-
-  const [lineMsg, setLineMsg] = useState('');
-
-  const load = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { navigate('/member/login'); return; }
-    const { data: m } = await supabase.from('members').select('*').eq('id', session.user.id).maybeSingle();
-    if (m) {
-      setMember(m as Member);
-      setDisplayName(m.display_name || '');
-      setPhone(m.phone || '');
-      setConsent(!!m.marketing_consent);
-    }
-    const { data: apps } = await supabase.from('member_role_applications')
-      .select('*').eq('user_id', session.user.id).order('created_at', { ascending: false }).limit(1);
-    setApplication((apps && apps[0]) as MemberRoleApplication || null);
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    load();
-    const p = new URLSearchParams(window.location.search);
-    if (p.get('line') === 'ok') {
-      setLineMsg('LINE 綁定成功！之後即可透過官方帳號收到通知。');
-      window.history.replaceState({}, '', '/member');
-    }
-    // 登入過期 / 登出 → 自動導回會員登入頁
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT' || (event === 'INITIAL_SESSION' && !session)) {
-        navigate('/member/login');
-      }
-    });
-    return () => subscription.unsubscribe();
-  }, []);
-
-  const bindLine = () => {
-    const redirectUri = `${window.location.origin}/member/line-callback`;
-    const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
-    sessionStorage.setItem('line_bind_state', state);
-    const url = `https://access.line.me/oauth2/v2.1/authorize?response_type=code`
-      + `&client_id=${LINE_LOGIN_CHANNEL_ID}`
-      + `&redirect_uri=${encodeURIComponent(redirectUri)}`
-      + `&state=${state}`
-      + `&scope=${encodeURIComponent('profile openid')}`
-      + `&bot_prompt=aggressive`;
-    window.location.href = url;
-  };
-
-  const unbindLine = async () => {
-    if (!window.confirm('確定要解除 LINE 綁定嗎？解除後將無法透過官方帳號收到專屬通知。')) return;
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { navigate('/member/login'); return; }
-    const { error } = await supabase.functions.invoke('line-bind', { body: { action: 'unbind' } });
-    if (error) { alert('解除失敗，請稍後再試'); return; }
-    setLineMsg('');
-    load();
-  };
-
-  const saveProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!member) return;
-    setSaving(true);
-    setSavedMsg('');
-    const { error } = await supabase.from('members')
-      .update({ display_name: displayName, phone, marketing_consent: consent })
-      .eq('id', member.id);
-    setSaving(false);
-    if (error) alert(`儲存失敗: ${error.message}`);
-    else { setSavedMsg('已儲存'); setTimeout(() => setSavedMsg(''), 2000); }
-  };
-
-  const submitApplication = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!member) return;
-    // 只保留有填帳號的平台
-    const social = Object.fromEntries(
-      SOCIAL_PLATFORMS
-        .map((p) => [p.key, socialForm[p.key]])
-        .filter(([, v]: any) => (v.account || '').trim() || (v.followers || '').trim())
-        .map(([k, v]: any) => [k, { account: (v.account || '').trim(), followers: (v.followers || '').trim() }])
-    );
-    if (applyType === 'creator' && Object.keys(social).length === 0) {
-      alert('請至少填寫一個社群平台帳號');
-      return;
-    }
-    setApplying(true);
-    const payload = {
-      user_id: member.id,
-      requested_type: applyType,
-      status: 'pending' as const,
-      real_name: applyForm.real_name || null,
-      contact_phone: applyForm.contact_phone || null,
-      social_accounts: applyType === 'creator' ? social : null,
-      company_name: applyType === 'business' ? (applyForm.company_name || null) : null,
-      tax_id: applyType === 'business' ? (applyForm.tax_id || null) : null,
-      employee_count: applyType === 'business' ? (applyForm.employee_count || null) : null,
-      company_address: applyType === 'business' ? (applyForm.company_address || null) : null,
-      note: applyForm.note || null,
-    };
-    const { error } = await supabase.from('member_role_applications').insert([payload]);
-    setApplying(false);
-    if (error) { alert(`送出失敗: ${error.message}`); return; }
-    setShowApplyForm(false);
-    setSocialForm(emptySocial() as any);
-    load();
-  };
-
-  const logout = async () => {
-    await supabase.auth.signOut();
-    navigate('/');
-  };
-
-  if (loading) return <div className="pt-32 text-center text-stone-400">載入中...</div>;
-  if (!member) return <div className="pt-32 text-center text-stone-400">找不到會員資料</div>;
-
-  const statusText: Record<string, string> = { pending: '審核中', approved: '已通過', rejected: '未通過' };
-  const statusColor: Record<string, string> = { pending: 'bg-amber-100 text-amber-700', approved: 'bg-emerald-100 text-emerald-700', rejected: 'bg-red-100 text-red-600' };
-
-  return (
-    <div className="pt-24 pb-20 bg-stone-50 min-h-screen">
-      <div className="max-w-2xl mx-auto px-4">
-        <div className="flex items-center justify-between mb-8">
-          <h1 className="text-2xl font-bold text-stone-900">會員中心</h1>
-          <button onClick={logout} className="flex items-center gap-1.5 text-sm text-stone-500 hover:text-red-600 transition-colors">
-            <LogOut className="w-4 h-4" /> 登出
-          </button>
-        </div>
-
-        {lineMsg && (
-          <div className="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-700 text-sm flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 shrink-0" /> {lineMsg}
-          </div>
-        )}
-
-        {/* 身分卡 */}
-        <div className="bg-white rounded-3xl shadow-sm border border-stone-100 p-6 mb-6">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-full bg-orange-100 flex items-center justify-center">
-              <User className="w-7 h-7 text-orange-600" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="font-bold text-stone-900 truncate">{member.display_name || '會員'}</p>
-              <p className="text-sm text-stone-400 truncate">{member.email}</p>
-            </div>
-            <span className={cn('px-3 py-1 rounded-full text-xs font-bold shrink-0', memberTypeBadge(member.member_type))}>
-              {memberTypeLabel(member.member_type)}
-            </span>
-          </div>
-        </div>
-
-        {/* mobile.cards 點數 / 好禮 */}
-        <MobileCardsCard member={member} />
-
-        {/* LINE 綁定 */}
-        <div className="bg-white rounded-3xl shadow-sm border border-stone-100 p-6 mb-6">
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-full bg-[#06C755] flex items-center justify-center shrink-0">
-                <MessageCircle className="w-6 h-6 text-white" />
-              </div>
-              <div className="min-w-0">
-                <p className="font-bold text-stone-800">綁定官方 LINE</p>
-                <p className="text-sm text-stone-400">
-                  {member.line_user_id ? '已綁定，可收到專屬優惠與抽獎通知' : '綁定後即可收到食在俱樂部的專屬通知'}
-                </p>
-              </div>
-            </div>
-            {member.line_user_id ? (
-              <div className="flex items-center gap-3 shrink-0">
-                <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> 已綁定
-                </span>
-                <button onClick={unbindLine} className="text-sm text-stone-400 hover:text-red-600 flex items-center gap-1 transition-colors">
-                  <Unlink className="w-4 h-4" /> 解除
-                </button>
-              </div>
-            ) : (
-              <button onClick={bindLine} className="bg-[#06C755] text-white px-5 py-2.5 rounded-xl font-bold hover:brightness-95 transition-all flex items-center gap-2 shrink-0">
-                <MessageCircle className="w-4 h-4" /> 綁定 LINE
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* 個人資料 */}
-        <form onSubmit={saveProfile} className="bg-white rounded-3xl shadow-sm border border-stone-100 p-6 mb-6 space-y-5">
-          <h2 className="font-bold text-stone-800">個人資料</h2>
-          <div>
-            <label className="block text-sm font-medium text-stone-600 mb-2">暱稱 / 姓名</label>
-            <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-stone-600 mb-2">聯絡電話</label>
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600" placeholder="0912-345-678" />
-          </div>
-          <label className="flex items-start gap-3 p-3 rounded-xl bg-stone-50 cursor-pointer">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="w-4 h-4 accent-orange-600 mt-0.5" />
-            <span className="text-sm text-stone-600">我願意收到食在俱樂部的優惠、活動與抽獎資訊</span>
-          </label>
-          <div className="flex items-center gap-3">
-            <button type="submit" disabled={saving} className="bg-orange-600 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-orange-500 transition-colors disabled:opacity-50">
-              {saving ? '儲存中...' : '儲存'}
-            </button>
-            {savedMsg && <span className="text-emerald-600 text-sm flex items-center gap-1"><CheckCircle2 className="w-4 h-4" />{savedMsg}</span>}
-          </div>
-        </form>
-
-        {/* 會員身分升級 */}
-        <div className="bg-white rounded-3xl shadow-sm border border-stone-100 p-6">
-          <h2 className="font-bold text-stone-800 mb-1">會員身分</h2>
-          <p className="text-sm text-stone-400 mb-4">升級為創作者或企業團體，享有專屬合作與活動機會（需審核）</p>
-
-          {member.member_type !== 'general' ? (
-            <div className="p-4 rounded-xl bg-emerald-50 text-emerald-700 text-sm flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5" /> 您目前為「{memberTypeLabel(member.member_type)}」身分
-            </div>
-          ) : application && application.status === 'pending' ? (
-            <div className="p-4 rounded-xl bg-amber-50 text-amber-700 text-sm">
-              您的「{memberTypeLabel(application.requested_type)}」申請審核中，我們會盡快處理。
-            </div>
-          ) : (
-            <>
-              {application && (
-                <div className={cn('p-3 rounded-xl text-sm mb-4', statusColor[application.status])}>
-                  上次「{memberTypeLabel(application.requested_type)}」申請：{statusText[application.status]}
-                  {application.review_note ? `（${application.review_note}）` : ''}
-                </div>
-              )}
-              {!showApplyForm ? (
-                <button onClick={() => setShowApplyForm(true)} className="border border-orange-200 text-orange-600 px-5 py-2.5 rounded-xl font-bold hover:bg-orange-50 transition-colors">
-                  申請升級身分
-                </button>
-              ) : (
-                <form onSubmit={submitApplication} className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3">
-                    {(['creator', 'business'] as const).map((t) => (
-                      <button
-                        type="button"
-                        key={t}
-                        onClick={() => setApplyType(t)}
-                        className={cn('px-4 py-3 rounded-xl border text-sm font-bold transition-colors flex items-center justify-center gap-2',
-                          applyType === t ? 'border-orange-600 bg-orange-50 text-orange-700' : 'border-stone-200 text-stone-500 hover:bg-stone-50')}
-                      >
-                        {t === 'creator' ? <Sparkles className="w-4 h-4" /> : <Building2 className="w-4 h-4" />}
-                        {memberTypeLabel(t)}
-                      </button>
-                    ))}
-                  </div>
-                  <input value={applyForm.real_name} onChange={(e) => setApplyForm({ ...applyForm, real_name: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600" placeholder="真實姓名 / 聯絡人" required />
-                  <input value={applyForm.contact_phone} onChange={(e) => setApplyForm({ ...applyForm, contact_phone: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600" placeholder="聯絡電話" required />
-                  {applyType === 'creator' ? (
-                    <div className="space-y-2">
-                      <p className="text-xs text-stone-400">社群平台（有經營的填寫即可，至少一項）</p>
-                      {SOCIAL_PLATFORMS.map((p) => (
-                        <div key={p.key} className="grid grid-cols-2 gap-2">
-                          <input value={socialForm[p.key].account} onChange={(e) => setSocialForm({ ...socialForm, [p.key]: { ...socialForm[p.key], account: e.target.value } })} className="px-3 py-2 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600 text-sm" placeholder={`${p.label} 帳號`} />
-                          <input value={socialForm[p.key].followers} onChange={(e) => setSocialForm({ ...socialForm, [p.key]: { ...socialForm[p.key], followers: e.target.value } })} className="px-3 py-2 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600 text-sm" placeholder={`${p.label} 粉絲數`} />
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <>
-                      <input value={applyForm.company_name} onChange={(e) => setApplyForm({ ...applyForm, company_name: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600" placeholder="公司 / 團體名稱" required />
-                      <input value={applyForm.tax_id} onChange={(e) => setApplyForm({ ...applyForm, tax_id: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600" placeholder="統一編號（選填）" />
-                      <input value={applyForm.employee_count} onChange={(e) => setApplyForm({ ...applyForm, employee_count: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600" placeholder="員工數（例：50 人 / 50-100 人）" />
-                      <input value={applyForm.company_address} onChange={(e) => setApplyForm({ ...applyForm, company_address: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600" placeholder="公司地址" />
-                    </>
-                  )}
-                  <textarea value={applyForm.note} onChange={(e) => setApplyForm({ ...applyForm, note: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600 h-20" placeholder="補充說明（選填）" />
-                  <div className="flex gap-3">
-                    <button type="button" onClick={() => setShowApplyForm(false)} className="flex-1 px-4 py-2.5 rounded-xl border border-stone-200 font-bold hover:bg-stone-50">取消</button>
-                    <button type="submit" disabled={applying} className="flex-1 px-4 py-2.5 rounded-xl bg-orange-600 text-white font-bold hover:bg-orange-500 disabled:opacity-50">{applying ? '送出中...' : '送出申請'}</button>
-                  </div>
-                </form>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// ── LINE 綁定回呼 ─────────────────────────────────────────
-const LineCallback = () => {
-  const navigate = useNavigate();
-  const [err, setErr] = useState('');
-
-  useEffect(() => {
-    (async () => {
-      const p = new URLSearchParams(window.location.search);
-      const code = p.get('code');
-      const state = p.get('state');
-      if (p.get('error')) { setErr(`已取消或被拒絕：${p.get('error_description') || p.get('error')}`); return; }
-      const saved = sessionStorage.getItem('line_bind_state');
-      if (!code || !state || !saved || state !== saved) { setErr('驗證失敗，請重新綁定'); return; }
-      sessionStorage.removeItem('line_bind_state');
-
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { navigate('/member/login'); return; }
-
-      const redirect_uri = `${window.location.origin}/member/line-callback`;
-      const { data, error } = await supabase.functions.invoke('line-bind', { body: { code, redirect_uri } });
-      if (error) {
-        let m = '綁定失敗，請稍後再試';
-        try { const b = await (error as any).context.json(); if (b?.error) m = b.error; } catch { /* ignore */ }
-        setErr(m);
-        return;
-      }
-      if (data?.error) { setErr(data.error); return; }
-      navigate('/member?line=ok');
-    })();
-  }, []);
-
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-stone-50 px-4 pt-16">
-      <div className="max-w-md w-full bg-white rounded-3xl shadow-xl p-8 border border-stone-100 text-center">
-        {err ? (
-          <>
-            <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4">
-              <X className="w-6 h-6 text-red-500" />
-            </div>
-            <p className="font-bold text-stone-800 mb-2">綁定未完成</p>
-            <p className="text-sm text-stone-500 mb-6">{err}</p>
-            <button onClick={() => navigate('/member')} className="bg-orange-600 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-orange-500 transition-colors">
-              返回會員中心
-            </button>
-          </>
-        ) : (
-          <>
-            <div className="w-12 h-12 rounded-full bg-[#06C755]/10 flex items-center justify-center mx-auto mb-4 animate-pulse">
-              <MessageCircle className="w-6 h-6 text-[#06C755]" />
-            </div>
-            <p className="font-bold text-stone-800">LINE 綁定處理中...</p>
-            <p className="text-sm text-stone-400 mt-1">請稍候，不要關閉此頁</p>
-          </>
-        )}
-      </div>
-    </div>
-  );
-};
-
-// ── 活動宣傳頁（加入會員好禮） ────────────────────────────
-const JOIN_POINTS: { action: string; pts: string; note?: string }[] = [
-  { action: '完成註冊', pts: '500' },
-  { action: '下載 App', pts: '100' },
-  { action: '受朋友介紹加入', pts: '100' },
-  { action: '介紹朋友加入', pts: '100', note: '每位好友 +100，最多 5 位' },
-  { action: '每天打卡', pts: '50' },
-];
-
-const JoinPage = () => {
-  const fade = (delay = 0) => ({
-    initial: { opacity: 0, y: 24 },
-    whileInView: { opacity: 1, y: 0 },
-    viewport: { once: true, margin: '-60px' },
-    transition: { duration: 0.5, delay },
-  });
-
-  return (
-    <div className="bg-stone-950">
-      {/* Hero */}
-      <section className="relative overflow-hidden pt-28 pb-20 px-4 text-center text-white">
-        <div className="absolute inset-0 bg-gradient-to-b from-red-950 via-stone-950 to-stone-950" />
-        <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-orange-600/20 rounded-full blur-3xl" />
-        <div className="relative max-w-3xl mx-auto">
-          <img src="/logo-mark-white.png" alt="食在俱樂部" className="h-10 w-auto mx-auto mb-8 opacity-90" />
-          <motion.p {...fade(0)} className="text-amber-300 font-bold tracking-[0.3em] text-sm mb-3">2026 全台餐飲品牌聯合盛典</motion.p>
-          <motion.h1 {...fade(0.05)} className="text-5xl sm:text-6xl font-black mb-4 leading-tight">
-            <span className="text-orange-500">燒肉祭</span> <span className="text-stone-500">×</span> <span className="text-amber-400">火鍋祭</span>
-          </motion.h1>
-          <motion.p {...fade(0.1)} className="text-stone-300 mb-8">吃越多・點越多・獎越大</motion.p>
-
-          <motion.div {...fade(0.15)} className="inline-flex flex-col items-center gap-1 mb-8">
-            <div className="bg-gradient-to-r from-amber-400 to-orange-500 text-stone-900 font-black text-3xl sm:text-4xl px-8 py-3 rounded-2xl shadow-2xl shadow-orange-900/50">
-              🎁 週週抽好禮
-            </div>
-            <p className="text-amber-200/90 text-sm mt-3">每週抽出 <span className="font-bold text-amber-300">7 大品牌</span> 幸運得主</p>
-          </motion.div>
-
-          <motion.div {...fade(0.2)} className="flex flex-wrap justify-center gap-4 mb-10">
-            <div className="bg-white/5 border border-orange-500/30 rounded-2xl px-6 py-4 backdrop-blur">
-              <div className="flex items-center gap-2 text-orange-400 font-bold mb-1"><Flame className="w-4 h-4" /> 燒肉祭</div>
-              <div className="text-lg font-black">2026.08.01 – 09.30</div>
-            </div>
-            <div className="bg-white/5 border border-amber-500/30 rounded-2xl px-6 py-4 backdrop-blur">
-              <div className="flex items-center gap-2 text-amber-400 font-bold mb-1">🍲 火鍋祭</div>
-              <div className="text-lg font-black">2026.10.01 – 11.30</div>
-            </div>
-          </motion.div>
-
-          <motion.div {...fade(0.25)}>
-            <Link to="/member/login" className="inline-flex items-center gap-2 bg-orange-600 hover:bg-orange-500 text-white font-bold text-lg px-8 py-4 rounded-full shadow-xl shadow-orange-900/40 transition-all hover:scale-105">
-              <Gift className="w-5 h-5" /> 立即加入會員抽好禮
-            </Link>
-            <p className="text-stone-400 text-xs mt-3">加入會員並綁定官方 LINE，即可參加每週抽獎</p>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* 加入好處 */}
-      <section className="bg-white py-20 px-4">
-        <div className="max-w-5xl mx-auto">
-          <motion.h2 {...fade()} className="text-3xl font-black text-center text-stone-900 mb-3">為什麼要加入會員？</motion.h2>
-          <motion.p {...fade(0.05)} className="text-center text-stone-500 mb-12">免費加入，好康拿不完</motion.p>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {[
-              { icon: <Gift className="w-6 h-6" />, title: '週週抽好禮', desc: '7 大品牌聯合送，週週開獎' },
-              { icon: <MessageCircle className="w-6 h-6" />, title: '綁定 LINE 不漏接', desc: '中獎與優惠即時通知' },
-              { icon: <Ticket className="w-6 h-6" />, title: '集點享優惠', desc: '註冊、打卡、揪團拿點數' },
-              { icon: <Sparkles className="w-6 h-6" />, title: '專屬會員活動', desc: '搶先報名限定探店與優惠' },
-            ].map((b, i) => (
-              <motion.div key={i} {...fade(i * 0.05)} className="bg-stone-50 rounded-2xl p-6 border border-stone-100">
-                <div className="w-12 h-12 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center mb-4">{b.icon}</div>
-                <h3 className="font-bold text-stone-900 mb-1">{b.title}</h3>
-                <p className="text-sm text-stone-500">{b.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 週週抽好禮 獎品 */}
-      <section className="bg-stone-950 py-20 px-4">
-        <div className="max-w-5xl mx-auto">
-          <motion.div {...fade()} className="text-center mb-10">
-            <span className="inline-block bg-orange-600 text-white text-xs font-bold px-3 py-1 rounded-full mb-3">週週抽好禮</span>
-            <h2 className="text-3xl font-black text-white">7 大品牌・週週開獎</h2>
-          </motion.div>
-          <motion.img {...fade(0.05)} src="/prizes-2026.jpg" alt="燒肉火鍋祭 週週抽好禮：鮮乳坊、桂冠食品、南僑讚岐、金色三麥、大苑子、春一枝、隨身醉愛袋袋酒" className="w-full rounded-2xl shadow-2xl" />
-          <motion.p {...fade()} className="text-center text-xs text-stone-500 mt-6">主辦贈品以實物為準，主辦單位保有最終修改、變更、活動解釋及取消本活動之權利。</motion.p>
-        </div>
-      </section>
-
-      {/* 參加方式 */}
-      <section className="bg-white py-20 px-4">
-        <div className="max-w-4xl mx-auto">
-          <motion.h2 {...fade()} className="text-3xl font-black text-center text-stone-900 mb-12">三步驟參加抽獎</motion.h2>
-          <div className="grid sm:grid-cols-3 gap-6">
-            {[
-              { n: '1', title: '加入會員', desc: 'Google／Email 免費註冊' },
-              { n: '2', title: '綁定官方 LINE', desc: '會員中心一鍵綁定並加好友' },
-              { n: '3', title: '週週自動抽', desc: '中獎透過 LINE 通知你' },
-            ].map((s, i) => (
-              <motion.div key={i} {...fade(i * 0.08)} className="text-center">
-                <div className="w-14 h-14 rounded-full bg-orange-600 text-white text-2xl font-black flex items-center justify-center mx-auto mb-4">{s.n}</div>
-                <h3 className="font-bold text-stone-900 mb-1">{s.title}</h3>
-                <p className="text-sm text-stone-500">{s.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* APP 集點 */}
-      <section className="bg-gradient-to-b from-orange-600 to-orange-700 py-20 px-4 text-white">
-        <div className="max-w-3xl mx-auto">
-          <motion.div {...fade()} className="text-center mb-10">
-            <span className="inline-block bg-white/20 text-white text-xs font-bold px-3 py-1 rounded-full mb-3">下載 App</span>
-            <h2 className="text-3xl font-black">集點享優惠</h2>
-            <p className="text-orange-100 mt-2 text-sm">累積點數，兌換更多好康</p>
-          </motion.div>
-          <div className="space-y-3">
-            {JOIN_POINTS.map((p, i) => (
-              <motion.div key={i} {...fade(i * 0.05)} className="bg-white/10 backdrop-blur rounded-2xl px-5 py-4 flex items-center justify-between gap-4">
-                <div>
-                  <p className="font-bold">{p.action}</p>
-                  {p.note && <p className="text-xs text-orange-100/80">{p.note}</p>}
-                </div>
-                <span className="shrink-0 text-2xl font-black text-amber-300">+{p.pts}<span className="text-sm font-bold text-orange-100"> 點</span></span>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 最終 CTA */}
-      <section className="bg-stone-950 py-20 px-4 text-center text-white">
-        <motion.div {...fade()} className="max-w-xl mx-auto">
-          <h2 className="text-3xl font-black mb-3">現在加入，週週有機會中獎 🎉</h2>
-          <p className="text-stone-400 mb-8">免費加入食在俱樂部，綁定官方 LINE 就能參加</p>
-          <Link to="/member/login" className="inline-flex items-center gap-2 bg-orange-600 hover:bg-orange-500 text-white font-bold text-lg px-8 py-4 rounded-full shadow-xl transition-all hover:scale-105">
-            <Gift className="w-5 h-5" /> 免費加入會員
-          </Link>
-        </motion.div>
-      </section>
-    </div>
-  );
-};
-
 // ── 隱私權政策 ────────────────────────────────────────────
 const PrivacyPage = () => {
   const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
@@ -2477,38 +1678,33 @@ const PrivacyPage = () => {
     <div className="pt-24 pb-20 bg-white min-h-screen">
       <div className="max-w-3xl mx-auto px-4">
         <h1 className="text-3xl font-bold text-stone-900 mb-2">隱私權政策</h1>
-        <p className="text-sm text-stone-400 mb-10">最後更新日期：2026 年 8 月</p>
+        <p className="text-sm text-stone-400 mb-10">最後更新日期：2026 年 12 月</p>
 
         <Section title="一、關於我們">
           <p>食在俱樂部官方網站／電商平台（<a href="https://www.foodpowerclub.com" className="text-orange-600">https://www.foodpowerclub.com</a>，以下簡稱「本網站」）由<strong>元氣先生有限公司</strong>（統一編號：53921764，以下簡稱「本公司」）經營。本公司非常重視您的隱私權，並依《個人資料保護法》及相關法令蒐集、處理及利用您的個人資料。使用本網站服務即表示您同意本政策之內容。</p>
         </Section>
 
         <Section title="二、蒐集之個人資料類別">
-          <p>當您註冊會員、綁定 LINE、參加活動或使用本網站服務時，我們可能蒐集下列資料：</p>
-          <p>・帳號識別資料：Email、第三方登入（Google／LINE）識別碼、LINE 使用者 ID<br />
-             ・會員資料：暱稱／姓名、聯絡電話<br />
-             ・行銷同意狀態<br />
-             ・創作者／企業申請資料：社群平台帳號與粉絲數、公司名稱、統一編號、公司地址、員工數等<br />
-             ・活動與報名資料：報名資訊、抽獎紀錄<br />
-             ・使用紀錄：瀏覽與操作之相關技術資訊（如 Cookie）</p>
+          <p>當您參加活動報名（接龍）或使用本網站服務時，我們可能蒐集下列資料：</p>
+          <p>・活動報名資料：姓名、產業、聯絡方式<br />
+             ・使用紀錄：瀏覽與操作之相關技術資訊（如 Cookie）<br />
+             ・後台管理帳號資料（僅限經授權之管理人員）</p>
         </Section>
 
         <Section title="三、蒐集目的與利用方式">
-          <p>我們基於下列目的蒐集與利用您的個人資料：會員管理與身分驗證、提供活動與抽獎服務、寄送優惠與活動通知（須經您同意）、客戶服務與聯繫、統計分析以改善服務。利用期間為會員關係存續期間及依法令應保存之期間；利用地區為本公司營運所需之地區。</p>
+          <p>我們基於下列目的蒐集與利用您的個人資料：提供活動資訊與接龍報名服務、客戶服務與聯繫、網站維運與統計分析以改善服務。利用期間為辦理該活動或服務所需期間及依法令應保存之期間；利用地區為本公司營運所需之地區。</p>
         </Section>
 
         <Section title="四、第三方服務與資料揭露">
           <p>為提供服務，我們委託下列第三方協助處理資料，並要求其善盡保護義務：</p>
           <p>・Supabase（資料庫與帳號驗證，資料儲存於日本東京機房）<br />
-             ・Google（Google 登入）<br />
-             ・LINE（LINE 登入與官方帳號訊息推播）<br />
-             ・Resend（電子郵件寄送）</p>
+             ・Google（Google 地圖）</p>
           <p>除法令規定或經您同意外，本公司不會將您的個人資料提供、交換或出租予前述以外之第三人。</p>
         </Section>
 
         <Section title="五、您的權利">
           <p>依《個人資料保護法》，您得就本公司保有之個人資料行使下列權利：查詢或請求閱覽、請求製給複製本、請求補充或更正、請求停止蒐集／處理／利用、請求刪除。</p>
-          <p>您可隨時登入<a href="/member" className="text-orange-600">會員中心</a>更新個人資料，或關閉「接收行銷資訊」以停止接收行銷訊息（退訂）。如需行使其他權利，請來信客服信箱。</p>
+          <p>如需行使上述權利（例如查詢、更正或刪除活動報名資料），請來信客服信箱，我們將於合理期間內處理。</p>
         </Section>
 
         <Section title="六、Cookie 之使用">
@@ -3442,35 +2638,11 @@ const PlaceAutocomplete = ({ onPlaceSelect }: PlaceAutocompleteProps) => {
 };
 
 const AdminDashboard = () => {
-  const [activeTab, setActiveTab] = useState<'events' | 'brands' | 'partners' | 'locations' | 'kol_reviews' | 'promotions' | 'members' | 'draws' | 'accounts'>('events');
-  const [draws, setDraws] = useState<Draw[]>([]);
-  const [drawWinners, setDrawWinners] = useState<Record<string, DrawWinner[]>>({});
-  const [drawForm, setDrawForm] = useState<{ title: string; prize: string; pool: DrawPool; event_id: string; winner_count: string }>({ title: '', prize: '', pool: 'all_members', event_id: '', winner_count: '1' });
-  const [drawBusy, setDrawBusy] = useState(false);
-  const [adminMembers, setAdminMembers] = useState<Member[]>([]);
-  const [memberApplications, setMemberApplications] = useState<MemberRoleApplication[]>([]);
-  const [memberTypeFilter, setMemberTypeFilter] = useState<'all' | MemberType>('all');
-  const [viewingMember, setViewingMember] = useState<Member | null>(null);
-  const [pushMessage, setPushMessage] = useState('');
-  const [pushTarget, setPushTarget] = useState<'all' | MemberType>('all');
-  const [pushSending, setPushSending] = useState(false);
-  const [pushMode, setPushMode] = useState<'text' | 'card'>('text');
-  const [pushCard, setPushCard] = useState({ imageUrl: '', title: '', text: '', buttonLabel: '', buttonUrl: '' });
-  const [pushWhen, setPushWhen] = useState<'now' | 'schedule'>('now');
-  const [pushScheduleAt, setPushScheduleAt] = useState('');
-  const [emailSubject, setEmailSubject] = useState('');
-  const [emailBody, setEmailBody] = useState('');
-  const [emailImage, setEmailImage] = useState('');
-  const [emailTarget, setEmailTarget] = useState<'all' | MemberType>('all');
-  const [emailSending, setEmailSending] = useState(false);
-  const [emailWhen, setEmailWhen] = useState<'now' | 'schedule'>('now');
-  const [emailScheduleAt, setEmailScheduleAt] = useState('');
-  const [campaigns, setCampaigns] = useState<MessageCampaign[]>([]);
+  const [activeTab, setActiveTab] = useState<'events' | 'brands' | 'partners' | 'locations' | 'kol_reviews' | 'promotions' | 'accounts'>('events');
   const [adminRole, setAdminRole] = useState<'owner' | 'editor' | null>(null);
   const [myUserId, setMyUserId] = useState<string>('');
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
   const [events, setEvents] = useState<Event[]>([]);
-  const [allEvents, setAllEvents] = useState<Event[]>([]);
   const [allBrands, setAllBrands] = useState<Brand[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [brandCategoryTab, setBrandCategoryTab] = useState('');
@@ -3593,7 +2765,6 @@ const AdminDashboard = () => {
     };
     checkAuth();
     fetchData();
-    fetchAllEvents();
     fetchAllBrands();
     fetchAllPartners();
   }, [activeTab]);
@@ -3607,11 +2778,6 @@ const AdminDashboard = () => {
     });
     return () => subscription.unsubscribe();
   }, []);
-
-  const fetchAllEvents = async () => {
-    const { data } = await supabase.from('events').select('id, title').order('created_at', { ascending: false });
-    if (data) setAllEvents(data as any);
-  };
 
   const fetchAllBrands = async () => {
     const { data } = await supabase.from('brands').select('id, name, category').order('category', { ascending: true }).order('name', { ascending: true });
@@ -3723,228 +2889,11 @@ const AdminDashboard = () => {
         if (error) throw error;
         console.log('Fetched locations:', data);
         if (data) setLocations(data as any);
-      } else if (activeTab === 'members') {
-        const { data: membersData, error } = await supabase.from('members').select('*').order('created_at', { ascending: false });
-        if (error) throw error;
-        if (membersData) setAdminMembers(membersData as any);
-        const { data: appsData } = await supabase.from('member_role_applications')
-          .select('*').order('created_at', { ascending: false });
-        if (appsData) setMemberApplications(appsData as any);
-        const { data: campData } = await supabase.from('message_campaigns')
-          .select('*').order('created_at', { ascending: false }).limit(30);
-        if (campData) setCampaigns(campData as any);
-      } else if (activeTab === 'draws') {
-        const { data: drawsData, error } = await supabase.from('draws').select('*').order('created_at', { ascending: false });
-        if (error) throw error;
-        if (drawsData) setDraws(drawsData as any);
-        const { data: winnersData } = await supabase.from('draw_winners').select('*').order('created_at', { ascending: true });
-        const grouped: Record<string, DrawWinner[]> = {};
-        (winnersData || []).forEach((w: any) => { (grouped[w.draw_id] = grouped[w.draw_id] || []).push(w); });
-        setDrawWinners(grouped);
       }
     } catch (error: any) {
       console.error(`讀取 ${activeTab} 資料失敗:`, error);
       alert(`讀取資料失敗: ${error.message || '未知錯誤'}`);
     }
-  };
-
-  const handleReviewApplication = async (appId: string, approve: boolean) => {
-    const note = approve ? undefined : (window.prompt('未通過原因（會顯示給會員，可留空）：') ?? undefined);
-    const { error } = await supabase.rpc('member_review_application', { app_id: appId, approve, p_review_note: note || null });
-    if (error) { alert(`審核失敗: ${error.message}`); return; }
-    fetchData();
-  };
-
-  const pushRecipientCount = adminMembers.filter(m =>
-    m.line_user_id && m.marketing_consent && (pushTarget === 'all' || m.member_type === pushTarget)
-  ).length;
-
-  // 排程：寫入 message_campaigns（status=scheduled），由 campaign-run 到期執行
-  const scheduleCampaign = async (channel: 'line' | 'email', member_type: string, title: string, payload: any, recipientCount: number, whenStr: string) => {
-    if (!whenStr) { alert('請選擇排程時間'); return false; }
-    const at = new Date(whenStr);
-    if (isNaN(at.getTime()) || at.getTime() < Date.now() + 30_000) { alert('排程時間需在未來（至少 1 分鐘後）'); return false; }
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { alert('登入已過期，請重新登入'); navigate('/login'); return false; }
-    const { error } = await supabase.from('message_campaigns').insert({
-      channel, status: 'scheduled', member_type, title, payload,
-      recipient_count: recipientCount, scheduled_at: at.toISOString(), created_by: session.user.id,
-    });
-    if (error) { alert(`排程失敗: ${error.message}`); return false; }
-    alert(`已排程於 ${at.toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' })} 寄送`);
-    return true;
-  };
-
-  const cancelCampaign = async (id: string) => {
-    if (!window.confirm('確定取消此排程？')) return;
-    const { error } = await supabase.from('message_campaigns').update({ status: 'canceled' }).eq('id', id).eq('status', 'scheduled');
-    if (error) { alert(`取消失敗: ${error.message}`); return; }
-    fetchData();
-  };
-
-  const handleSendLinePush = async () => {
-    let cPayload: any; let title: string;
-    if (pushMode === 'card') {
-      if (!pushCard.title.trim()) { alert('請輸入卡片標題'); return; }
-      if (!pushCard.buttonLabel.trim() || !pushCard.buttonUrl.trim()) { alert('請填寫按鈕文字與連結'); return; }
-      cPayload = { mode: 'card', card: pushCard };
-      title = pushCard.title.trim();
-    } else {
-      if (!pushMessage.trim()) { alert('請輸入訊息內容'); return; }
-      cPayload = { mode: 'text', message: pushMessage.trim() };
-      title = pushMessage.trim().slice(0, 60);
-    }
-    if (pushRecipientCount === 0) { alert('目前沒有符合條件的收件對象（需已綁定 LINE 且同意行銷）'); return; }
-
-    if (pushWhen === 'schedule') {
-      const ok = await scheduleCampaign('line', pushTarget, title, cPayload, pushRecipientCount, pushScheduleAt);
-      if (!ok) return;
-      setPushMessage('');
-      setPushCard({ imageUrl: '', title: '', text: '', buttonLabel: '', buttonUrl: '' });
-      setPushScheduleAt(''); setPushWhen('now');
-      fetchData();
-      return;
-    }
-
-    if (!window.confirm(`確定發送給 ${pushRecipientCount} 位「已綁定 LINE 且同意行銷」的會員嗎？\n此動作會消耗官方帳號的推播訊息額度，且無法收回。`)) return;
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { alert('登入已過期，請重新登入'); navigate('/login'); return; }
-    setPushSending(true);
-    const { data, error } = await supabase.functions.invoke('line-push', { body: { ...cPayload, member_type: pushTarget } });
-    setPushSending(false);
-    if (error) {
-      let m = '發送失敗，請稍後再試';
-      try { const b = await (error as any).context.json(); if (b?.error) m = b.error; } catch { /* ignore */ }
-      alert(m);
-      return;
-    }
-    if (data?.error) { alert(data.error); return; }
-    alert(`已送出：成功 ${data.sent} 位${data.failed ? `，失敗 ${data.failed} 位` : ''}`);
-    setPushMessage('');
-    setPushCard({ imageUrl: '', title: '', text: '', buttonLabel: '', buttonUrl: '' });
-    fetchData();
-  };
-
-  const emailRecipientCount = adminMembers.filter(m =>
-    m.email && m.marketing_consent && (emailTarget === 'all' || m.member_type === emailTarget)
-  ).length;
-
-  const handleSendEmail = async () => {
-    if (!emailSubject.trim()) { alert('請輸入主旨'); return; }
-    if (!emailBody.trim()) { alert('請輸入內容'); return; }
-    if (emailRecipientCount === 0) { alert('目前沒有符合條件的收件對象（需有 Email 且同意行銷）'); return; }
-
-    if (emailWhen === 'schedule') {
-      const ok = await scheduleCampaign('email', emailTarget, emailSubject.trim(),
-        { subject: emailSubject.trim(), body: emailBody, image_url: emailImage }, emailRecipientCount, emailScheduleAt);
-      if (!ok) return;
-      setEmailSubject(''); setEmailBody(''); setEmailImage(''); setEmailScheduleAt(''); setEmailWhen('now');
-      fetchData();
-      return;
-    }
-
-    if (!window.confirm(`確定寄送給 ${emailRecipientCount} 位「有 Email 且同意行銷」的會員嗎？`)) return;
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { alert('登入已過期，請重新登入'); navigate('/login'); return; }
-    setEmailSending(true);
-    const { data, error } = await supabase.functions.invoke('email-send', { body: { subject: emailSubject.trim(), body: emailBody, image_url: emailImage, member_type: emailTarget } });
-    setEmailSending(false);
-    if (error) {
-      let m = '寄送失敗，請稍後再試';
-      try { const b = await (error as any).context.json(); if (b?.error) m = b.error; } catch { /* ignore */ }
-      alert(m);
-      return;
-    }
-    if (data?.error) { alert(data.error); return; }
-    alert(`已寄送：成功 ${data.sent} 封${data.failed ? `，失敗 ${data.failed} 封` : ''}`);
-    setEmailSubject('');
-    setEmailBody('');
-    setEmailImage('');
-    fetchData();
-  };
-
-  const exportMembersCsv = () => {
-    const rows = adminMembers
-      .filter(m => memberTypeFilter === 'all' || m.member_type === memberTypeFilter)
-      .map(m => [m.display_name || '', m.email || '', m.phone || '', memberTypeLabel(m.member_type), m.marketing_consent ? '是' : '否', new Date(m.created_at).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' })]);
-    const header = ['暱稱', 'Email', '電話', '身分', '行銷同意', '註冊日'];
-    const csv = [header, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `members_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  // ── 抽獎 ──
-  const createDraw = async () => {
-    if (!drawForm.title.trim()) { alert('請輸入抽獎標題'); return; }
-    if (drawForm.pool === 'event_signup' && !drawForm.event_id) { alert('請選擇活動（報名者抽獎）'); return; }
-    const n = parseInt(drawForm.winner_count) || 1;
-    setDrawBusy(true);
-    const { error } = await supabase.from('draws').insert([{
-      title: drawForm.title.trim(),
-      prize: drawForm.prize.trim() || null,
-      pool: drawForm.pool,
-      event_id: drawForm.pool === 'event_signup' ? drawForm.event_id : null,
-      winner_count: Math.min(Math.max(n, 1), 1000),
-    }]);
-    setDrawBusy(false);
-    if (error) { alert(`建立失敗: ${error.message}`); return; }
-    setDrawForm({ title: '', prize: '', pool: 'all_members', event_id: '', winner_count: '1' });
-    fetchData();
-  };
-
-  const runDraw = async (d: Draw) => {
-    if (!window.confirm(`確定要開獎「${d.title}」嗎？將隨機抽出 ${d.winner_count} 位。`)) return;
-    setDrawBusy(true);
-    const { data, error } = await supabase.rpc('draw_run', { p_draw_id: d.id });
-    setDrawBusy(false);
-    if (error) { alert(`開獎失敗: ${error.message}`); return; }
-    alert(`已抽出 ${data} 位中獎者${data < d.winner_count ? '（抽獎池人數不足，已全部抽出）' : ''}`);
-    fetchData();
-  };
-
-  const resetDraw = async (d: Draw) => {
-    if (!window.confirm(`確定要「重抽」嗎？將清除「${d.title}」目前的中獎名單並回到未開獎。`)) return;
-    const { error } = await supabase.rpc('draw_reset', { p_draw_id: d.id });
-    if (error) { alert(`重抽失敗: ${error.message}`); return; }
-    fetchData();
-  };
-
-  const deleteDraw = async (d: Draw) => {
-    if (!window.confirm(`確定刪除抽獎「${d.title}」？名單也會一併刪除。`)) return;
-    const { error } = await supabase.from('draws').delete().eq('id', d.id);
-    if (error) { alert(`刪除失敗: ${error.message}`); return; }
-    fetchData();
-  };
-
-  const notifyDrawWinners = async (d: Draw) => {
-    const winners = drawWinners[d.id] || [];
-    const ids = winners.map(w => w.line_user_id).filter(Boolean) as string[];
-    if (ids.length === 0) { alert('本次沒有「已綁定 LINE」的中獎者，無法用 LINE 通知（可用名單另行聯絡）'); return; }
-    const defaultMsg = `🎉 恭喜您抽中「${d.prize || d.title}」！\n我們將盡快與您聯繫，感謝參與食在俱樂部的活動。`;
-    const msg = window.prompt(`要發送給 ${ids.length} 位已綁定 LINE 的中獎者的訊息：`, defaultMsg);
-    if (msg === null) return;
-    if (!msg.trim()) { alert('訊息不可空白'); return; }
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { navigate('/login'); return; }
-    setDrawBusy(true);
-    const { data, error } = await supabase.functions.invoke('line-push', { body: { message: msg.trim(), line_user_ids: ids } });
-    setDrawBusy(false);
-    if (error) { let m = '通知失敗'; try { const b = await (error as any).context.json(); if (b?.error) m = b.error; } catch { /* ignore */ } alert(m); return; }
-    await supabase.from('draw_winners').update({ notified: true }).eq('draw_id', d.id).not('line_user_id', 'is', null);
-    alert(`已通知：成功 ${data.sent} 位${data.failed ? `，失敗 ${data.failed} 位` : ''}`);
-    fetchData();
-  };
-
-  const copyWinners = (d: Draw) => {
-    const winners = drawWinners[d.id] || [];
-    const text = winners.map((w, i) => `${i + 1}. ${w.name || '—'}${w.contact ? ` / ${w.contact}` : ''}${w.line_user_id ? ' / LINE已綁' : ''}`).join('\n');
-    navigator.clipboard.writeText(text);
-    alert('已複製中獎名單');
   };
 
   const handleSaveEvent = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -4730,24 +3679,6 @@ const AdminDashboard = () => {
             >
               地圖管理
             </button>
-            <button
-              onClick={() => setActiveTab('members')}
-              className={cn(
-                "w-full text-left px-4 py-3 rounded-xl font-medium transition-all",
-                activeTab === 'members' ? "bg-orange-600 text-white shadow-lg" : "text-stone-600 hover:bg-stone-200"
-              )}
-            >
-              會員管理
-            </button>
-            <button
-              onClick={() => setActiveTab('draws')}
-              className={cn(
-                "w-full text-left px-4 py-3 rounded-xl font-medium transition-all",
-                activeTab === 'draws' ? "bg-orange-600 text-white shadow-lg" : "text-stone-600 hover:bg-stone-200"
-              )}
-            >
-              抽獎管理
-            </button>
             {adminRole === 'owner' && (
               <button
                 onClick={() => setActiveTab('accounts')}
@@ -5225,402 +4156,6 @@ const AdminDashboard = () => {
               </>
             )}
 
-            {activeTab === 'members' && (() => {
-              const memberById = Object.fromEntries(adminMembers.map(m => [m.id, m]));
-              const pendingApps = memberApplications.filter(a => a.status === 'pending');
-              const filteredMembers = adminMembers.filter(m => memberTypeFilter === 'all' || m.member_type === memberTypeFilter);
-              return (
-                <>
-                  <div className="flex justify-between items-center mb-6">
-                    <h2 className="text-xl font-bold">會員管理</h2>
-                    <button onClick={exportMembersCsv} className="flex items-center gap-2 border border-stone-200 text-stone-600 px-4 py-2 rounded-lg text-sm font-medium hover:bg-stone-50">
-                      <Download className="w-4 h-4" /> 匯出 CSV
-                    </button>
-                  </div>
-
-                  {/* LINE 推播 */}
-                  <div className="mb-8 border border-stone-100 rounded-2xl p-5 bg-stone-50/50">
-                    <div className="flex items-center gap-2 mb-3">
-                      <div className="w-7 h-7 rounded-full bg-[#06C755] flex items-center justify-center">
-                        <MessageCircle className="w-4 h-4 text-white" />
-                      </div>
-                      <h3 className="font-bold text-stone-800">發送 LINE 行銷通知</h3>
-                    </div>
-                    <p className="text-xs text-stone-400 mb-4">只會發給「已綁定 LINE 且同意行銷」的會員，會消耗官方帳號推播額度。</p>
-
-                    <div className="flex flex-wrap gap-2 mb-3">
-                      {([['all', '全部'], ...MEMBER_TYPES.map(t => [t.value, t.label] as [string, string])] as [string, string][]).map(([val, label]) => (
-                        <button
-                          key={val}
-                          onClick={() => setPushTarget(val as any)}
-                          className={cn('px-3 py-1.5 rounded-full text-sm font-medium transition-colors',
-                            pushTarget === val ? 'bg-orange-600 text-white' : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-50')}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-
-                    {/* 訊息格式切換 */}
-                    <div className="inline-flex rounded-xl border border-stone-200 bg-white p-1 mb-3">
-                      {([['text', '純文字'], ['card', '圖文卡片']] as [string, string][]).map(([val, label]) => (
-                        <button
-                          key={val}
-                          onClick={() => setPushMode(val as any)}
-                          className={cn('px-4 py-1.5 rounded-lg text-sm font-medium transition-colors',
-                            pushMode === val ? 'bg-orange-600 text-white' : 'text-stone-500 hover:bg-stone-50')}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-
-                    {pushMode === 'text' ? (
-                      <textarea
-                        value={pushMessage}
-                        onChange={(e) => setPushMessage(e.target.value)}
-                        rows={3}
-                        maxLength={5000}
-                        placeholder="輸入要推播的訊息內容…"
-                        className="w-full px-4 py-2.5 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600 bg-white"
-                      />
-                    ) : (
-                      <div className="space-y-3 bg-white border border-stone-200 rounded-xl p-3">
-                        <ImageUpload
-                          label="卡片圖片（選填，建議橫幅比例 1.51:1）"
-                          value={pushCard.imageUrl}
-                          onChange={(url) => setPushCard({ ...pushCard, imageUrl: url })}
-                          folder="line-push"
-                        />
-                        <input value={pushCard.title} onChange={(e) => setPushCard({ ...pushCard, title: e.target.value })} maxLength={40} placeholder="標題（必填，上限 40 字）" className="w-full px-3 py-2 rounded-lg border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600 text-sm" />
-                        <input value={pushCard.text} onChange={(e) => setPushCard({ ...pushCard, text: e.target.value })} maxLength={60} placeholder="說明文字（有圖上限 60 字）" className="w-full px-3 py-2 rounded-lg border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600 text-sm" />
-                        <div className="grid grid-cols-2 gap-2">
-                          <input value={pushCard.buttonLabel} onChange={(e) => setPushCard({ ...pushCard, buttonLabel: e.target.value })} maxLength={20} placeholder="按鈕文字（必填）" className="px-3 py-2 rounded-lg border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600 text-sm" />
-                          <input value={pushCard.buttonUrl} onChange={(e) => setPushCard({ ...pushCard, buttonUrl: e.target.value })} placeholder="按鈕連結（必填，https://）" className="px-3 py-2 rounded-lg border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600 text-sm" />
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="flex items-center justify-between mt-3 flex-wrap gap-2">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="text-sm text-stone-500">
-                          預計送達 <span className="font-bold text-stone-800">{pushRecipientCount}</span> 位會員
-                          {pushMode === 'text' && <span className="text-stone-400 text-xs">（{pushMessage.length}/5000 字）</span>}
-                        </p>
-                        <div className="inline-flex rounded-lg border border-stone-200 bg-white p-0.5">
-                          {([['now', '立即'], ['schedule', '排程']] as [string, string][]).map(([v, l]) => (
-                            <button key={v} onClick={() => setPushWhen(v as any)} className={cn('px-3 py-1 rounded-md text-xs font-medium', pushWhen === v ? 'bg-orange-600 text-white' : 'text-stone-500')}>{l}</button>
-                          ))}
-                        </div>
-                        {pushWhen === 'schedule' && (
-                          <input type="datetime-local" value={pushScheduleAt} onChange={(e) => setPushScheduleAt(e.target.value)} className="px-3 py-1.5 rounded-lg border border-stone-200 text-sm outline-none focus:ring-2 focus:ring-orange-600" />
-                        )}
-                      </div>
-                      <button
-                        onClick={handleSendLinePush}
-                        disabled={pushSending || pushRecipientCount === 0 || (pushMode === 'text' ? !pushMessage.trim() : (!pushCard.title.trim() || !pushCard.buttonUrl.trim()))}
-                        className="bg-[#06C755] text-white px-5 py-2.5 rounded-xl font-bold hover:brightness-95 transition-all flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        <MessageCircle className="w-4 h-4" /> {pushSending ? '發送中…' : (pushWhen === 'schedule' ? '排程推播' : '發送推播')}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Email 行銷群發 */}
-                  <div className="mb-8 border border-stone-100 rounded-2xl p-5 bg-stone-50/50">
-                    <div className="flex items-center gap-2 mb-3">
-                      <div className="w-7 h-7 rounded-full bg-orange-600 flex items-center justify-center">
-                        <Mail className="w-4 h-4 text-white" />
-                      </div>
-                      <h3 className="font-bold text-stone-800">發送 Email 行銷信</h3>
-                    </div>
-                    <p className="text-xs text-stone-400 mb-4">只會寄給「有 Email 且同意行銷」的會員，信末自動附退訂（會員中心關閉）連結。</p>
-
-                    <div className="flex flex-wrap gap-2 mb-3">
-                      {([['all', '全部'], ...MEMBER_TYPES.map(t => [t.value, t.label] as [string, string])] as [string, string][]).map(([val, label]) => (
-                        <button
-                          key={val}
-                          onClick={() => setEmailTarget(val as any)}
-                          className={cn('px-3 py-1.5 rounded-full text-sm font-medium transition-colors',
-                            emailTarget === val ? 'bg-orange-600 text-white' : 'bg-white text-stone-600 border border-stone-200 hover:bg-stone-50')}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <input
-                      value={emailSubject}
-                      onChange={(e) => setEmailSubject(e.target.value)}
-                      placeholder="信件主旨"
-                      className="w-full px-4 py-2.5 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600 bg-white mb-2"
-                    />
-                    <div className="bg-white border border-stone-200 rounded-xl p-3 mb-2">
-                      <ImageUpload
-                        label="頂部圖片（選填，會顯示在信件最上方）"
-                        value={emailImage}
-                        onChange={setEmailImage}
-                        folder="email"
-                      />
-                    </div>
-                    <textarea
-                      value={emailBody}
-                      onChange={(e) => setEmailBody(e.target.value)}
-                      rows={5}
-                      placeholder="信件內容（純文字，換行會保留；網址會自動變連結）"
-                      className="w-full px-4 py-2.5 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600 bg-white"
-                    />
-
-                    <div className="flex items-center justify-between mt-3 flex-wrap gap-2">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="text-sm text-stone-500">預計寄送 <span className="font-bold text-stone-800">{emailRecipientCount}</span> 位會員</p>
-                        <div className="inline-flex rounded-lg border border-stone-200 bg-white p-0.5">
-                          {([['now', '立即'], ['schedule', '排程']] as [string, string][]).map(([v, l]) => (
-                            <button key={v} onClick={() => setEmailWhen(v as any)} className={cn('px-3 py-1 rounded-md text-xs font-medium', emailWhen === v ? 'bg-orange-600 text-white' : 'text-stone-500')}>{l}</button>
-                          ))}
-                        </div>
-                        {emailWhen === 'schedule' && (
-                          <input type="datetime-local" value={emailScheduleAt} onChange={(e) => setEmailScheduleAt(e.target.value)} className="px-3 py-1.5 rounded-lg border border-stone-200 text-sm outline-none focus:ring-2 focus:ring-orange-600" />
-                        )}
-                      </div>
-                      <button
-                        onClick={handleSendEmail}
-                        disabled={emailSending || emailRecipientCount === 0 || !emailSubject.trim() || !emailBody.trim()}
-                        className="bg-orange-600 text-white px-5 py-2.5 rounded-xl font-bold hover:bg-orange-500 transition-all flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        <Mail className="w-4 h-4" /> {emailSending ? '寄送中…' : (emailWhen === 'schedule' ? '排程寄送' : '寄送 Email')}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* 升級申請審核 */}
-                  {pendingApps.length > 0 && (
-                    <div className="mb-8">
-                      <h3 className="text-sm font-bold text-stone-800 mb-3 flex items-center gap-2">
-                        <AlertCircle className="w-4 h-4 text-amber-500" /> 待審核申請 <span className="text-stone-400 font-normal">{pendingApps.length}</span>
-                      </h3>
-                      <div className="space-y-3">
-                        {pendingApps.map(app => {
-                          const m = memberById[app.user_id];
-                          return (
-                            <div key={app.id} className="border border-amber-100 bg-amber-50/50 rounded-2xl p-4">
-                              <div className="flex items-start justify-between gap-4 flex-wrap">
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-2 mb-1">
-                                    <span className={cn('px-2 py-0.5 rounded-full text-xs font-bold', memberTypeBadge(app.requested_type))}>申請：{memberTypeLabel(app.requested_type)}</span>
-                                    <span className="text-sm font-bold text-stone-800">{app.real_name || m?.display_name || '—'}</span>
-                                  </div>
-                                  <p className="text-xs text-stone-500">{m?.email} · {app.contact_phone}</p>
-                                  {app.requested_type === 'creator' ? (
-                                    <p className="text-sm text-stone-600 mt-1">平台：{app.platform_links || '—'}　粉絲：{app.follower_count || '—'}</p>
-                                  ) : (
-                                    <p className="text-sm text-stone-600 mt-1">公司：{app.company_name || '—'}　統編：{app.tax_id || '—'}</p>
-                                  )}
-                                  {app.note && <p className="text-sm text-stone-500 mt-1">備註：{app.note}</p>}
-                                </div>
-                                <div className="flex gap-2 shrink-0">
-                                  <button onClick={() => handleReviewApplication(app.id, true)} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-500">通過</button>
-                                  <button onClick={() => handleReviewApplication(app.id, false)} className="px-3 py-1.5 rounded-lg border border-stone-200 text-stone-600 text-sm font-bold hover:bg-white">婉拒</button>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* 發送紀錄 */}
-                  {campaigns.length > 0 && (
-                    <div className="mb-8">
-                      <h3 className="text-sm font-bold text-stone-800 mb-3">發送紀錄 <span className="text-stone-400 font-normal text-xs">（最近 30 筆）</span></h3>
-                      <div className="border border-stone-100 rounded-2xl divide-y divide-stone-50 overflow-hidden">
-                        {campaigns.map(c => {
-                          const st: Record<string, [string, string]> = {
-                            scheduled: ['已排程', 'bg-amber-100 text-amber-700'],
-                            sending: ['寄送中', 'bg-blue-100 text-blue-700'],
-                            sent: ['已寄送', 'bg-emerald-100 text-emerald-700'],
-                            failed: ['失敗', 'bg-red-100 text-red-600'],
-                            canceled: ['已取消', 'bg-stone-100 text-stone-400'],
-                          };
-                          const fmt = (t: string) => new Date(t).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-                          return (
-                            <div key={c.id} className="flex items-center gap-3 px-4 py-3 flex-wrap">
-                              <span className={cn('px-2 py-0.5 rounded-full text-xs font-bold shrink-0', c.channel === 'line' ? 'bg-[#06C755]/10 text-[#06C755]' : 'bg-orange-100 text-orange-700')}>
-                                {c.channel === 'line' ? 'LINE' : 'Email'}
-                              </span>
-                              <span className={cn('px-2 py-0.5 rounded-full text-xs font-bold shrink-0', st[c.status]?.[1])}>{st[c.status]?.[0] || c.status}</span>
-                              <span className="font-medium text-stone-800 truncate flex-1 min-w-[120px]">{c.title || '(無標題)'}</span>
-                              <span className="text-xs text-stone-400 shrink-0">{c.member_type === 'all' ? '全部' : memberTypeLabel(c.member_type)}</span>
-                              {c.status === 'scheduled' ? (
-                                <>
-                                  <span className="text-xs text-amber-600 shrink-0">排程 {c.scheduled_at ? fmt(c.scheduled_at) : ''}</span>
-                                  <button onClick={() => cancelCampaign(c.id)} className="text-xs font-bold text-stone-400 hover:text-red-600 shrink-0">取消</button>
-                                </>
-                              ) : (
-                                <>
-                                  <span className="text-xs text-stone-500 shrink-0">成功 {c.sent_count}{c.failed_count ? ` · 失敗 ${c.failed_count}` : ''} / {c.recipient_count}</span>
-                                  <span className="text-xs text-stone-400 shrink-0">{fmt(c.sent_at || c.created_at)}</span>
-                                </>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* 身分篩選 */}
-                  <div className="flex flex-wrap gap-2 mb-4">
-                    {([['all', '全部'], ...MEMBER_TYPES.map(t => [t.value, t.label] as [string, string])] as [string, string][]).map(([val, label]) => {
-                      const count = val === 'all' ? adminMembers.length : adminMembers.filter(m => m.member_type === val).length;
-                      return (
-                        <button key={val} onClick={() => setMemberTypeFilter(val as any)}
-                          className={cn('px-4 py-1.5 rounded-full text-sm font-medium transition-colors flex items-center gap-1.5',
-                            memberTypeFilter === val ? 'bg-orange-600 text-white' : 'text-stone-600 hover:bg-stone-100')}>
-                          {label}<span className={cn('text-xs', memberTypeFilter === val ? 'text-orange-100' : 'text-stone-400')}>{count}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left">
-                      <thead>
-                        <tr className="border-b border-stone-100 text-stone-400 text-sm">
-                          <th className="pb-3 font-medium">會員</th>
-                          <th className="pb-3 font-medium">身分</th>
-                          <th className="pb-3 font-medium">LINE</th>
-                          <th className="pb-3 font-medium">行銷同意</th>
-                          <th className="pb-3 font-medium">註冊日</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-stone-50">
-                        {filteredMembers.map(m => (
-                          <tr key={m.id} onClick={() => setViewingMember(m)} className="cursor-pointer hover:bg-orange-50/50 transition-colors">
-                            <td className="py-3">
-                              <p className="font-medium text-stone-800">{m.display_name || '—'}</p>
-                              <p className="text-xs text-stone-400">{m.email}{m.phone ? ` · ${m.phone}` : ''}</p>
-                            </td>
-                            <td className="py-3">
-                              <span className={cn('px-2 py-0.5 rounded-full text-xs font-bold', memberTypeBadge(m.member_type))}>{memberTypeLabel(m.member_type)}</span>
-                            </td>
-                            <td className="py-3 text-sm">{m.line_user_id ? <span className="text-[#06C755] font-medium">✓ 已綁</span> : <span className="text-stone-300">—</span>}</td>
-                            <td className="py-3 text-sm">{m.marketing_consent ? <span className="text-emerald-600">✓ 同意</span> : <span className="text-stone-300">—</span>}</td>
-                            <td className="py-3 text-sm text-stone-500">{new Date(m.created_at).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' })}</td>
-                          </tr>
-                        ))}
-                        {filteredMembers.length === 0 && (
-                          <tr><td colSpan={5} className="py-12 text-center text-stone-400">目前尚無會員資料</td></tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              );
-            })()}
-
-            {activeTab === 'draws' && (() => {
-              const poolLabel: Record<string, string> = { all_members: '全部會員', line_bound: '已綁定 LINE 會員', event_signup: '活動報名者' };
-              return (
-                <>
-                  <h2 className="text-xl font-bold mb-6">抽獎管理</h2>
-
-                  {/* 建立抽獎 */}
-                  <div className="border border-stone-100 rounded-2xl p-5 mb-8 bg-stone-50/50">
-                    <h3 className="font-bold text-stone-800 mb-4">建立新抽獎</h3>
-                    <div className="grid md:grid-cols-2 gap-3">
-                      <input value={drawForm.title} onChange={(e) => setDrawForm({ ...drawForm, title: e.target.value })} placeholder="抽獎標題（例：週年慶抽獎）" className="px-4 py-2.5 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600 bg-white" />
-                      <input value={drawForm.prize} onChange={(e) => setDrawForm({ ...drawForm, prize: e.target.value })} placeholder="獎項（例：火鍋雙人套餐）" className="px-4 py-2.5 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600 bg-white" />
-                      <select value={drawForm.pool} onChange={(e) => setDrawForm({ ...drawForm, pool: e.target.value as DrawPool })} className="px-4 py-2.5 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600 bg-white">
-                        <option value="all_members">抽獎池：全部會員</option>
-                        <option value="line_bound">抽獎池：已綁定 LINE 會員</option>
-                        <option value="event_signup">抽獎池：活動報名者</option>
-                      </select>
-                      {drawForm.pool === 'event_signup' ? (
-                        <select value={drawForm.event_id} onChange={(e) => setDrawForm({ ...drawForm, event_id: e.target.value })} className="px-4 py-2.5 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600 bg-white">
-                          <option value="">選擇活動</option>
-                          {allEvents.map(ev => <option key={ev.id} value={ev.id}>{ev.title}</option>)}
-                        </select>
-                      ) : (
-                        <input type="number" min={1} value={drawForm.winner_count} onChange={(e) => setDrawForm({ ...drawForm, winner_count: e.target.value })} placeholder="中獎人數" className="px-4 py-2.5 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600 bg-white" />
-                      )}
-                      {drawForm.pool === 'event_signup' && (
-                        <input type="number" min={1} value={drawForm.winner_count} onChange={(e) => setDrawForm({ ...drawForm, winner_count: e.target.value })} placeholder="中獎人數" className="px-4 py-2.5 rounded-xl border border-stone-200 outline-none focus:ring-2 focus:ring-orange-600 bg-white" />
-                      )}
-                    </div>
-                    <div className="mt-4">
-                      <button onClick={createDraw} disabled={drawBusy} className="bg-stone-900 text-white px-5 py-2.5 rounded-xl font-bold hover:bg-stone-800 disabled:opacity-50 flex items-center gap-2">
-                        <Plus className="w-4 h-4" /> 建立抽獎
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* 抽獎列表 */}
-                  <div className="space-y-4">
-                    {draws.map(d => {
-                      const winners = drawWinners[d.id] || [];
-                      const boundCount = winners.filter(w => w.line_user_id).length;
-                      return (
-                        <div key={d.id} className="border border-stone-100 rounded-2xl p-5">
-                          <div className="flex items-start justify-between gap-4 flex-wrap">
-                            <div>
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <h3 className="font-bold text-stone-900">{d.title}</h3>
-                                <span className={cn('px-2 py-0.5 rounded-full text-xs font-bold', d.status === 'drawn' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700')}>
-                                  {d.status === 'drawn' ? '已開獎' : '未開獎'}
-                                </span>
-                              </div>
-                              <p className="text-sm text-stone-500 mt-1">
-                                獎項：{d.prize || '—'}　·　{poolLabel[d.pool]}{d.pool === 'event_signup' && d.event_id ? `（${allEvents.find(e => e.id === d.event_id)?.title || '活動'}）` : ''}　·　名額 {d.winner_count}
-                              </p>
-                            </div>
-                            <div className="flex gap-2 shrink-0">
-                              {d.status === 'open' ? (
-                                <button onClick={() => runDraw(d)} disabled={drawBusy} className="px-4 py-2 rounded-lg bg-orange-600 text-white text-sm font-bold hover:bg-orange-500 disabled:opacity-50">🎲 開獎</button>
-                              ) : (
-                                <button onClick={() => resetDraw(d)} className="px-3 py-2 rounded-lg border border-stone-200 text-stone-600 text-sm font-medium hover:bg-stone-50">重抽</button>
-                              )}
-                              <button onClick={() => deleteDraw(d)} className="p-2 text-stone-400 hover:text-red-600"><Trash2 className="w-4 h-4" /></button>
-                            </div>
-                          </div>
-
-                          {d.status === 'drawn' && (
-                            <div className="mt-4 border-t border-stone-50 pt-4">
-                              <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                                <p className="text-sm font-bold text-stone-700">中獎名單（{winners.length}）<span className="text-stone-400 font-normal text-xs">· 已綁定 LINE {boundCount} 位</span></p>
-                                <div className="flex gap-2">
-                                  <button onClick={() => copyWinners(d)} className="text-xs font-bold text-stone-500 hover:text-stone-800 flex items-center gap-1"><Copy className="w-3.5 h-3.5" /> 複製名單</button>
-                                  <button onClick={() => notifyDrawWinners(d)} disabled={drawBusy || boundCount === 0} className="text-xs font-bold text-[#06C755] hover:brightness-90 flex items-center gap-1 disabled:opacity-40"><MessageCircle className="w-3.5 h-3.5" /> LINE 通知中獎者</button>
-                                </div>
-                              </div>
-                              {winners.length === 0 ? (
-                                <p className="text-sm text-stone-400">抽獎池沒有符合的對象。</p>
-                              ) : (
-                                <div className="grid sm:grid-cols-2 gap-1.5">
-                                  {winners.map((w, i) => (
-                                    <div key={w.id} className="flex items-center gap-2 text-sm bg-stone-50 rounded-lg px-3 py-2">
-                                      <span className="text-stone-400 w-5">{i + 1}.</span>
-                                      <span className="font-medium text-stone-800 truncate">{w.name || '—'}</span>
-                                      {w.contact && <span className="text-stone-400 text-xs truncate">{w.contact}</span>}
-                                      {w.line_user_id && <span className="text-[#06C755] text-xs shrink-0">LINE{w.notified ? '·已通知' : ''}</span>}
-                                    </div>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                    {draws.length === 0 && (
-                      <div className="py-12 text-center text-stone-400">目前尚無抽獎，請於上方建立。</div>
-                    )}
-                  </div>
-                </>
-              );
-            })()}
-
             {activeTab === 'accounts' && adminRole === 'owner' && (
               <>
                 <div className="mb-6">
@@ -5716,84 +4251,6 @@ const AdminDashboard = () => {
           </div>
         </div>
       </div>
-
-      {/* 會員詳細資料 Modal */}
-      <AnimatePresence>
-        {viewingMember && (() => {
-          const apps = memberApplications.filter(a => a.user_id === viewingMember.id);
-          const statusText: Record<string, string> = { pending: '審核中', approved: '已通過', rejected: '未通過' };
-          const Row = ({ label, value }: { label: string; value: React.ReactNode }) => (
-            <div className="flex gap-3 py-2 border-b border-stone-50 last:border-0">
-              <span className="w-24 shrink-0 text-sm text-stone-400">{label}</span>
-              <span className="text-sm text-stone-800 break-all">{value || <span className="text-stone-300">—</span>}</span>
-            </div>
-          );
-          return (
-            <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setViewingMember(null)} className="absolute inset-0 bg-stone-900/60 backdrop-blur-sm" />
-              <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden">
-                <div className="p-6 border-b border-stone-100 flex justify-between items-center">
-                  <h3 className="text-lg font-bold">會員資料</h3>
-                  <button onClick={() => setViewingMember(null)} className="text-stone-400 hover:text-stone-600"><X className="w-6 h-6" /></button>
-                </div>
-                <div className="p-6 max-h-[70vh] overflow-y-auto">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center shrink-0"><User className="w-6 h-6 text-orange-600" /></div>
-                    <div className="min-w-0">
-                      <p className="font-bold text-stone-900 truncate">{viewingMember.display_name || '—'}</p>
-                      <span className={cn('px-2 py-0.5 rounded-full text-xs font-bold', memberTypeBadge(viewingMember.member_type))}>{memberTypeLabel(viewingMember.member_type)}</span>
-                    </div>
-                  </div>
-
-                  <Row label="Email" value={viewingMember.email} />
-                  <Row label="電話" value={viewingMember.phone} />
-                  <Row label="LINE 綁定" value={viewingMember.line_user_id ? <span className="text-[#06C755]">✓ 已綁定</span> : '未綁定'} />
-                  <Row label="行銷同意" value={viewingMember.marketing_consent ? <span className="text-emerald-600">✓ 同意</span> : '未同意'} />
-                  <Row label="註冊日" value={new Date(viewingMember.created_at).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' })} />
-
-                  {apps.length > 0 && (
-                    <div className="mt-5">
-                      <p className="text-sm font-bold text-stone-700 mb-2">身分申請紀錄</p>
-                      <div className="space-y-3">
-                        {apps.map(a => (
-                          <div key={a.id} className="border border-stone-100 rounded-xl p-3">
-                            <div className="flex items-center gap-2 mb-2">
-                              <span className={cn('px-2 py-0.5 rounded-full text-xs font-bold', memberTypeBadge(a.requested_type))}>{memberTypeLabel(a.requested_type)}</span>
-                              <span className="text-xs text-stone-400">{statusText[a.status] || a.status}</span>
-                              <span className="text-xs text-stone-300 ml-auto">{new Date(a.created_at).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' })}</span>
-                            </div>
-                            <Row label="真實姓名" value={a.real_name} />
-                            <Row label="聯絡電話" value={a.contact_phone} />
-                            {a.requested_type === 'creator' ? (
-                              <>
-                                {SOCIAL_PLATFORMS.filter(p => a.social_accounts?.[p.key]?.account || a.social_accounts?.[p.key]?.followers).map(p => (
-                                  <Row key={p.key} label={p.label} value={`${a.social_accounts?.[p.key]?.account || '—'}${a.social_accounts?.[p.key]?.followers ? `　粉絲 ${a.social_accounts[p.key].followers}` : ''}`} />
-                                ))}
-                                {/* 舊版自由文字（相容） */}
-                                {a.platform_links && <Row label="平台/作品" value={a.platform_links} />}
-                                {a.follower_count && <Row label="粉絲數" value={a.follower_count} />}
-                              </>
-                            ) : (
-                              <>
-                                <Row label="公司/團體" value={a.company_name} />
-                                <Row label="統一編號" value={a.tax_id} />
-                                <Row label="員工數" value={a.employee_count} />
-                                <Row label="公司地址" value={a.company_address} />
-                              </>
-                            )}
-                            <Row label="備註" value={a.note} />
-                            {a.review_note && <Row label="審核備註" value={a.review_note} />}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </motion.div>
-            </div>
-          );
-        })()}
-      </AnimatePresence>
 
       {/* Event Modal */}
       <AnimatePresence>
@@ -7186,13 +5643,14 @@ export default function App() {
             <Route path="/reviews" element={<KOLReviewsPage />} />
             <Route path="/map" element={<MapPage />} />
             <Route path="/partners" element={<PartnersPage />} />
-            <Route path="/join" element={<JoinPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/member/login" element={<MemberLogin />} />
-            <Route path="/member/line-callback" element={<LineCallback />} />
-            <Route path="/member" element={<MemberCenter />} />
             <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/join" element={<Navigate to="/" replace />} />
+            <Route path="/member" element={<Navigate to="/" replace />} />
+            <Route path="/member/login" element={<Navigate to="/" replace />} />
+            <Route path="/member/line-callback" element={<Navigate to="/" replace />} />
+            <Route path="/member/*" element={<Navigate to="/" replace />} />
           </Routes>
           
           <footer className="bg-stone-900 text-white py-12 mt-24">

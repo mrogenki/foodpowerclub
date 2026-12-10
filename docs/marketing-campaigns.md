@@ -1,5 +1,8 @@
 # 行銷發送與排程（LINE / Email）
 
+> **狀態（2026-12）：網站介面已移除，本文件僅供第二階段清理參考。**
+> 後台「會員管理」的 LINE／Email 面板、發送紀錄與排程控制已從網站拿掉。`line-push`、`email-send`、`campaign-run` 與 cron `campaign-run-every-minute` 仍可能在 Supabase 上運行，留待第二階段拆除。請勿再依下列步驟從後台寄送。
+
 > 後台「會員管理」的行銷發送工具：LINE 推播（文字／圖文卡片）、Email 群發、發送紀錄、排程寄送。
 
 ## 功能總覽
@@ -77,4 +80,4 @@ from message_campaigns order by created_at desc limit 20;
 
 ## 相關檔案
 - `supabase/functions/line-push/index.ts`、`email-send/index.ts`、`campaign-run/index.ts`
-- `src/App.tsx`：會員管理的 LINE／Email 面板、發送紀錄、排程控制、`scheduleCampaign` / `cancelCampaign`
+- 前台呼叫點（`scheduleCampaign`、`cancelCampaign`、發送紀錄面板）已於 2026-12 移除

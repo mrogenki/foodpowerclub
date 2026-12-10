@@ -74,6 +74,9 @@ npm run lint      # tsc --noEmit 型別檢查
 | /partners | PartnersPage（贊助夥伴列表） |
 | /login | Login（管理員登入） |
 | /admin | AdminDashboard（管理後台） |
+| /privacy | PrivacyPage（隱私權政策） |
+
+已移除（舊網址以 `<Navigate>` 導向首頁 `/`，不會 404）：`/join`（週週抽好禮）、`/member`、`/member/login`、`/member/line-callback`。會員系統、週週抽獎、mobile.cards 點數卡已自前台與後台拿掉。資料表、RLS、trigger、cron 與 `line-bind`／`line-push`／`email-send`／`campaign-run` 仍留在 Supabase 與 repo，留待第二階段清理。接龍報名（`/event/:id/signup`）與管理員登入無關會員，維持不變。
 
 ## Supabase 資料庫
 
@@ -121,6 +124,8 @@ npm run lint      # tsc --noEmit 型別檢查
 |---|---|
 | proxy-place-photo (v2) | 下載 Google Places 照片並存入 images bucket，回傳永久 Storage URL |
 | admin-accounts | 管理員帳號管理（create/update_role/reset_password/delete），僅 owner 可呼叫；有「至少保留一位 owner」「不能刪自己」防呆 |
+
+`mobilecards`（mobile.cards 點數查詢）原始碼已從 repo 移除，且未曾部署。仍留在 repo、前台已不再呼叫，第二階段再移除：`line-bind`、`line-push`、`email-send`、`campaign-run`。對應設定文件（`docs/google-oauth-setup.md`、`docs/line-setup.md`、`docs/email-setup.md`、`docs/marketing-campaigns.md`）僅供清理參考，不要再依那些步驟操作已不存在的畫面。
 
 呼叫方式：
 ```js

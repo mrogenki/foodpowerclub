@@ -1,5 +1,8 @@
 # LINE 整合設定教學（會員綁定 + 推播）
 
+> **狀態（2026-12）：網站介面已移除，本文件僅供第二階段清理參考。**
+> 會員中心的 LINE 綁定、`/member/line-callback`，以及後台「會員管理」推播面板已從網站拿掉。`line-bind`、`line-push` 仍留在 repo，尚未從 Supabase 下線。請勿再依下列步驟操作已不存在的畫面。
+
 > 會員系統第二期：讓會員綁定官方 LINE、並可從後台對會員推播優惠／抽獎通知。
 > 與現有 **Mobile Cards** 機器人**並存，不動它的 webhook**。
 
@@ -80,4 +83,4 @@ provider：食在力量美食季（LINE Developers）
 ## 相關檔案
 - `supabase/functions/line-bind/index.ts`
 - `supabase/functions/line-push/index.ts`
-- `src/App.tsx`：`MemberCenter`（綁定）、`LineCallback`（回呼）、會員管理推播面板
+- 前台呼叫點（`MemberCenter`、`LineCallback`、會員管理推播面板）已於 2026-12 移除
